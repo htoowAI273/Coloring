@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>My Cute Coloring World</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#fff0f6;
+ font-family:Arial,sans-serif;
+ text-align:center;color:#57334b;
+ touch-action:manipulation;
+}
+header{
+ background:linear-gradient(120deg,#ff8fbd,#b99aff);
+ color:white;padding:17px;
+ font-size:25px;font-weight:bold;
+}
+h2{margin:15px 0 8px}
+#characters{
+ display:flex;justify-content:center;
+ gap:12px;flex-wrap:wrap;padding:12px;
+}
+.char{
+ background:white;border:3px solid #ffc3db;
+ border-radius:20px;padding:10px;
+ width:105px;font-weight:bold;
+ font-size:14px;cursor:pointer;
+}
+.char.active{border-color:#a16bff;background:#f2eaff}
+.char span{font-size:37px;display:block;margin-bottom:5px}
+#game{padding:8px}
+#drawing{
+ background:white;border-radius:22px;
+ width:min(94vw,620px);
+ height:min(105vw,620px);
+ margin:auto;box-shadow:0 5px 15px #e7b8d0;
+ overflow:hidden;
+}
+svg{width:100%;height:100%;display:block}
+.paint{
+ fill:white;stroke:#333;
+ stroke-width:3;stroke-linejoin:round;
+ stroke-linecap:round;
+ cursor:pointer;
+}
+.paint:active{opacity:.8}
+.line{
+ fill:none;stroke:#333;stroke-width:3;
+ stroke-linecap:round;stroke-linejoin:round;
+ pointer-events:none;
+}
+#palette{
+ display:flex;justify-content:center;
+ flex-wrap:wrap;gap:10px;
+ margin:15px auto;max-width:600px;
+}
+.color{
+ width:39px;height:39px;border-radius:50%;
+ border:3px solid white;
+ box-shadow:0 1px 4px #aaa;
+ cursor:pointer;
+}
+.color.selected{outline:3px solid #8d59e8}
+.tools{
+ display:flex;justify-content:center;
+ gap:8px;flex-wrap:wrap;margin:12px;
+}
+button{
+ border:0;border-radius:14px;
+ padding:12px 16px;font-weight:bold;
+ font-size:14px;cursor:pointer;
+ background:#ffb8d2;color:#63304b;
+}
+button:active{transform:scale(.94)}
+.tool-active{background:#a77aff;color:white}
+#message{font-size:14px;margin:8px}
+footer{padding:12px;color:#b07b9a}
+</style>
+</head>
+<body>
+
+<header>🌈 My Cute Coloring World 🎨</header>
+<h2>Choose Your Character!</h2>
+
+<div id="characters">
+ <div class="char active" onclick="choose('mermaid',this)">
+  <span>🧜‍♀️</span>Mermaid
+ </div>
+ <div class="char" onclick="choose('labubu',this)">
+  <span>👾</span>Labubu
+ </div>
+ <div class="char" onclick="choose('spiderman',this)">
+  <span>🕷️</span>Spider-Man
+ </div>
+</div>
+
+<div id="game">
+ <h2 id="title">🧜‍♀️ Mermaid Coloring</h2>
+ <div id="drawing"></div>
+</div>
+
+<h3>🎨 Choose Your Color</h3>
+<div id="palette"></div>
+
+<div class="tools">
+ <button onclick="setEraser()" id="eraser">🧽 Eraser</button>
+ <button onclick="undo()">↩ Undo</button>
+ <button onclick="redo()">↪ Redo</button>
+ <button onclick="reset()">🔄 Reset</button>
+ <button onclick="save()">📸 Save Picture</button>
+</div>
+<div id="message">✨ Tap any part of the picture to color!</div>
+<footer>💖 Have fun and be creative! 💖</footer>
+
+<script>
+const colors=[
+ '#ff4d6d','#ff85a1','#ffb703','#ffd166',
+ '#06d6a0','#00b4d8','#4361ee','#9b5de5',
+ '#f15bb5','#f9844a','#8ac926','#6a994e',
+ '#f8f9fa','#adb5bd','#343a40','#ffffff',
+ '#a2d2ff','#cdb4db','#ffc8dd','#bde0fe',
+ '#caffbf','#fdffb6','#e0aaff','#ffadad'
+];
+
+let selected='#ff85a1';
+let erasing=false;
+let current='mermaid';
+let history=[],future=[];
+
+const drawings={
+
+mermaid:`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+<path class="paint" d="M15 440 Q30 390 15 350 Q50 330 80 360 Q105 390 90 440Z"/>
+<path class="paint" d="M315 440 Q350 385 320 350 Q365 330 390 370 L385 440Z"/>
+<circle class="paint" cx="55" cy="105" r="24"/>
+<circle class="paint" cx="350" cy="135" r="28"/>
+<path class="paint" d="M45 55 Q55 20 75 55 Q95 20 110 65 L100 100 L65 90Z"/>
+<path class="paint" d="M180 50 Q120 45 120 120 Q115 165 160 180 L240 180 Q285 160 280 110 Q275 40 210 50Z"/>
+<path class="paint" d="M150 110 Q140 65 180 70 Q220 30 260 80 Q280 110 265 155 Q250 190 230 170 L215 130 Q190 170 155 160Z"/>
+<path class="paint" d="M165 150 Q200 125 235 150 L250 230 L150 230Z"/>
+<path class="paint" d="M165 175 Q125 175 100 215 L135 235 L180 205Z"/>
+<path class="paint" d="M235 175 Q275 175 300 215 L265 235 L220 205Z"/>
+<path class="paint" d="M150 225 Q200 245 250 225 L265 295 Q200 330 135 295Z"/>
+<path class="paint" d="M165 290 Q200 315 235 290 Q220 350 270 390 Q240 430 200 450 Q160 430 130 390 Q180 350 165 290Z"/>
+<path class="paint" d="M200 450 Q150 445 125 465 Q175 470 200 450 Q225 470 275 465 Q250 440 200 450Z"/>
+<path class="paint" d="M145 390 Q95 380 85 420 Q120 435 150 420Z"/>
+<path class="paint" d="M255 390 Q305 380 315 420 Q280 435 250 420Z"/>
+<circle class="paint" cx="178" cy="145" r="5"/>
+<circle class="paint" cx="222" cy="145" r="5"/>
+<path class="line" d="M185 168 Q200 182 215 168 M175 128 Q180 120 185 128 M215 128 Q220 120 225 128"/>
+<path class="line" d="M180 215 Q200 230 220 215 M180 95 Q200 110 220 95"/>
+<path class="line" d="M155 70 Q170 25 195 55 M235 65 Q255 25 275 75"/>
+<path class="line" d="M145 300 Q110 290 100 270 M255 300 Q290 290 300 270"/>
+<path class="line" d="M30 300 Q45 270 60 300 M350 280 Q365 250 380 280"/>
+</svg>`,
+
+labubu:`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+<path class="paint" d="M125 130 Q65 20 95 10 Q145 15 165 105Z"/>
+<path class="paint" d="M275 130 Q335 20 305 10 Q255 15 235 105Z"/>
+<path class="paint" d="M95 120 Q100 65 200 65 Q300 65 305 120 L300 235 Q280 290 200 290 Q120 290 100 235Z"/>
+<path class="paint" d="M115 135 Q110 85 165 95 Q200 50 235 95 Q290 85 285 145 Q280 205 250 225 L150 225 Q115 200 115 135Z"/>
+<path class="paint" d="M125 260 Q200 230 275 260 L300 410 Q200 450 100 410Z"/>
+<path class="paint" d="M125 280 Q60 285 70 365 L110 365 L150 320Z"/>
+<path class="paint" d="M275 280 Q340 285 330 365 L290 365 L250 320Z"/>
+<path class="paint" d="M145 400 Q100 425 115 455 L185 455 L200 420Z"/>
+<path class="paint" d="M255 400 Q300 425 285 455 L215 455 L200 420Z"/>
+<path class="paint" d="M155 135 Q180 115 190 145 Q190 170 165 170 Q145 165 155 135Z"/>
+<path class="paint" d="M245 135 Q220 115 210 145 Q210 170 235 170 Q255 165 245 135Z"/>
+<path class="paint" d="M155 190 Q170 170 185 190 L195 215 L205 190 Q220 170 235 190 L225 230 L175 230Z"/>
+<path class="line" d="M130 180 Q200 260 270 180 M170 245 Q200 260 230 245"/>
+<path class="line" d="M120 280 L280 280 M150 320 Q200 350 250 320"/>
+<path class="line" d="M175 390 Q200 405 225 390"/>
+<path class="line" d="M180 105 Q200 120 220 105"/>
+<path class="line" d="M120 215 L90 230 M280 215 L310 230"/>
+</svg>`,
+
+spiderman:`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+<path class="paint" d="M130 75 Q200 20 270 75 L285 165 Q250 220 200 225 Q150 220 115 165Z"/>
+<path class="paint" d="M150 205 Q200 180 250 205 L285 350 L115 350Z"/>
+<path class="paint" d="M135 215 Q90 215 65 280 L105 300 L160 255Z"/>
+<path class="paint" d="M265 215 Q310 215 335 280 L295 300 L240 255Z"/>
+<path class="paint" d="M125 340 L200 350 L180 455 L105 455Z"/>
+<path class="paint" d="M275 340 L200 350 L220 455 L295 455Z"/>
+<path class="paint" d="M115 450 L180 450 L175 475 L90 475Z"/>
+<path class="paint" d="M285 450 L220 450 L225 475 L310 475Z"/>
+<path class="paint" d="M135 130 Q145 90 180 115 L195 150 Q160 170 135 130Z"/>
+<path class="paint" d="M265 130 Q255 90 220 115 L205 150 Q240 170 265 130Z"/>
+<path class="line" d="M200 30 L200 205 M140 70 L260 190 M260 70 L140 190"/>
+<path class="line" d="M120 100 L280 100 M115 140 L285 140 M150 60 L250 180 M250 60 L150 180"/>
+<path class="line" d="M200 205 L200 350 M120 250 L280 250 M125 300 L275 300"/>
+<path class="line" d="M150 210 L200 280 L250 210 M150 350 L200 410 L250 350"/>
+<path class="line" d="M65 280 L105 300 L160 255 M335 280 L295 300 L240 255"/>
+<path class="line" d="M150 370 L110 430 M250 370 L290 430"/>
+<path class="line" d="M20 100 Q55 130 30 170 M380 100 Q345 130 370 170"/>
+<path class="paint" d="M20 20 L45 45 L20 70 L0 45Z"/>
+<path class="paint" d="M360 20 L385 45 L360 70 L340 45Z"/>
+</svg>`
+};
+
+function draw(){
+ document.getElementById('drawing').innerHTML=drawings[current];
+ const svg=document.querySelector('#drawing svg');
+ svg.querySelectorAll('.paint').forEach(p=>{
+  p.addEventListener('click',()=>{
+   history.push(svg.innerHTML);
+   future=[];
+   p.setAttribute('fill',erasing?'white':selected);
+   sound();
+   document.getElementById('message').textContent='✨ Beautiful coloring!';
+  });
+ });
+}
+
+function choose(name,el){
+ current=name;
+ document.querySelectorAll('.char').forEach(x=>x.classList.remove('active'));
+ el.classList.add('active');
+ document.getElementById('title').textContent=
+ name==='mermaid'?'🧜‍♀️ Mermaid Coloring':
+ name==='labubu'?'👾 Labubu Coloring':'🕷️ Spider-Man Coloring';
+ history=[];future=[];
+ draw();
+}
+
+function makePalette(){
+ const box=document.getElementById('palette');
+ colors.forEach(c=>{
+  const b=document.createElement('button');
+  b.className='color';
+  b.style.background=c;
+  b.setAttribute('aria-label',c);
+  b.onclick=()=>{
+   selected=c;erasing=false;
+   document.getElementById('eraser').classList.remove('tool-active');
+   document.querySelectorAll('.color').forEach(x=>x.classList.remove('selected'));
+   b.classList.add('selected');
+  };
+  box.appendChild(b);
+ });
+ box.firstChild.classList.add('selected');
+}
+function setEraser(){
+ erasing=true;
+ document.getElementById('eraser').classList.add('tool-active');
+}
+function undo(){
+ if(!history.length)return;
+ const svg=document.querySelector('#drawing svg');
+ future.push(svg.innerHTML);
+ svg.innerHTML=history.pop();
+ attach();
+}
+function redo(){
+ if(!future.length)return;
+ const svg=document.querySelector('#drawing svg');
+ history.push(svg.innerHTML);
+ svg.innerHTML=future.pop();
+ attach();
+}
+function attach(){
+ document.querySelectorAll('#drawing .paint').forEach(p=>{
+  p.addEventListener('click',()=>{
+   const svg=document.querySelector('#drawing svg');
+   history.push(svg.innerHTML);future=[];
+   p.setAttribute('fill',erasing?'white':selected);
+   sound();
+  });
+ });
+}
+function reset(){
+ if(confirm('Start coloring again?')){
+  history=[];future=[];draw();
+ }
+}
+function save(){
+ const svg=document.querySelector('#drawing svg');
+ const copy=svg.cloneNode(true);
+ copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
+ const data=new XMLSerializer().serializeToString(copy);
+ const blob=new Blob([data],{type:'image/svg+xml'});
+ const url=URL.createObjectURL(blob);
+ const img=new Image();
+ img.onload=()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=800;canvas.height=960;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='white';ctx.fillRect(0,0,800,960);
+  ctx.drawImage(img,0,0,800,960);
+  URL.revokeObjectURL(url);
+  const a=document.createElement('a');
+  a.download=current+'-coloring.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+  document.getElementById('message').textContent='💖 Picture saved!';
+ };
+ img.src=url;
+}
+function sound(){
+ try{
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const osc=ac.createOscillator();
+  const gain=ac.createGain();
+  osc.frequency.value=660;
+  gain.gain.value=.04;
+  osc.connect(gain);gain.connect(ac.destination);
+  osc.start();osc.stop(ac.currentTime+.08);
+ }catch(e){}
+}
+makePalette();
+draw();
+</script>
+</body>
+</html>
